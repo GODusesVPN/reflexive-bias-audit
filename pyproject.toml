@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reflexive-bias-audit"
+dynamic = ["version"]
+description = "Baseline-relative bias auditing with a second-order check on the bias metric itself."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "GODusesVPN" }]
+keywords = ["bias", "fairness", "llm", "audit", "epistemology", "ai-ethics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-cov>=4", "ruff>=0.5", "mypy>=1.8", "build>=1.0"]
+
+[project.urls]
+Homepage = "https://github.com/GODusesVPN/reflexive-bias-audit"
+Issues = "https://github.com/GODusesVPN/reflexive-bias-audit/issues"
+
+[tool.hatch.version]
+path = "rba/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rba"]
+
+[tool.hatch.build.targets.sdist]
+include = ["rba", "tests", "example.py", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["rba"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["rba"]
