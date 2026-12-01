@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "GODusesVPN" }]
-keywords = ["bias", "fairness", "llm", "audit", "epistemology", "ai-ethics"]
+keywords = ["bias", "fairness", "llm", "audit", "epistemology", "ai-ethics", "bayesian", "cybernetics", "systems-thinking"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -37,7 +37,7 @@ path = "rba/__init__.py"
 packages = ["rba"]
 
 [tool.hatch.build.targets.sdist]
-include = ["rba", "tests", "example.py", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["rba", "tests", "example.py", "examples", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
