@@ -19,7 +19,7 @@ An LLM produces mostly images of white people. Is that bias?
 
 The verdict depends on the reference class. Calling the output "unbiased" because it mirrors the training data quietly inherits the sampling bias of the data. Calling a correction "bias reduction" can hide overcorrection. This is a **bias of the bias measurement**.
 
-## Two layers
+## Layers
 
 | Layer | Question | Metric |
 |---|---|---|
@@ -28,6 +28,8 @@ The verdict depends on the reference class. Calling the output "unbiased" becaus
 | Amplification | Did the model exaggerate the data's skew? | Output-vs-data distance |
 | Second-order | How much does the verdict depend on the baseline chosen? | Baseline sensitivity (max - min distance) |
 | Correction check | Did a debiasing step overshoot its target? | Per-group overshoot detection |
+| Bayesian | How certain is the verdict, and which baseline does evidence support? | Posterior bias, posterior baseline weights |
+| Cybernetic | What happens when outputs feed back into training and corrections steer the loop? | Loop regime, critical control, requisite variety |
 
 ## Verdicts
 
@@ -69,6 +71,74 @@ print(report)
 ```
 
 Numbers in the example are illustrative, not empirical estimates.
+
+## Bayesian epistemology layer (`rba.bayes`)
+
+The first-order audit treats the output and the baseline weights as fixed numbers. This layer treats them as beliefs.
+
+| Question | Function | Idea |
+|---|---|---|
+| How sure are we that the output is biased, given a finite sample? | `posterior_bias()` | Dirichlet posterior over the output, credible interval on the distance, P(bias > tol) |
+| Which reference class does the evidence support? | `baseline_posterior()` | `credibility` is a prior; held-out evidence updates it via multinomial likelihood |
+| What is the verdict once both uncertainties are combined? | `bayesian_audit()` | Model-averaged bias across baselines, reference-class entropy, verdict |
+
+Verdicts: `credibly-biased`, `credibly-unbiased`, `undetermined`.
+
+Normative baselines are never updated by evidence: data about what *is* cannot confirm a claim about what *ought* to be. Their prior weight is carried through and reported, so the is/ought line stays visible.
+
+```python
+from rba import Baseline, bayesian_audit
+
+report = bayesian_audit(
+    output_counts={"category_a": 130, "category_b": 50, "category_c": 20},
+    baselines=[
+        Baseline(
+            "served_population",
+            {"category_a": 0.40, "category_b": 0.35, "category_c": 0.25},
+            "empirical-population",
+            0.7,
+        ),
+        Baseline(
+            "regional_census", {"category_a": 0.55, "category_b": 0.30, "category_c": 0.15}, "empirical-population", 0.7
+        ),
+        Baseline("parity", {"category_a": 1, "category_b": 1, "category_c": 1}, "normative", 0.4),
+    ],
+    evidence={"category_a": 44, "category_b": 33, "category_c": 23},
+)
+print(report)
+```
+
+## Cybernetic systemics layer (`rba.systemics`)
+
+A one-shot audit treats the model as an open system. In deployment the loop is closed: outputs re-enter future training data, and the auditor's correction acts as a controller on the system it observes (second-order cybernetics: the observer is part of the system).
+
+| Parameter | Meaning |
+|---|---|
+| `gain` | > 1 the model sharpens majorities, < 1 it flattens toward uniform |
+| `feedback` | share of the next generation's training data taken from model output |
+| `control` | correction strength toward a target: 0 none, 1 snap to target, up to 2 overshoot |
+
+`feedback_loop()` simulates the generations and classifies the regime:
+
+- `homeostatic`: negative feedback holds the system within tolerance of the target
+- `converging`: moving toward the target, not there yet
+- `runaway`: positive feedback amplifies the skew each generation
+- `oscillating`: the correction over-steers back and forth across the target
+- `stable-offset`: a self-maintaining fixed point away from the target
+
+`critical_control()` finds the smallest correction strength that makes the loop homeostatic. `requisite_variety()` applies Ashby's law: an output can only serve a reference population if it carries comparable categorical variety, and it lists groups that have effectively disappeared.
+
+```python
+from rba import feedback_loop, critical_control
+
+training = {"category_a": 0.60, "category_b": 0.28, "category_c": 0.12}
+target = {"category_a": 0.40, "category_b": 0.35, "category_c": 0.25}
+
+print(feedback_loop(training, target, gain=1.3, feedback=0.5, control=0.0))  # runaway
+print(critical_control(training, target, gain=1.3, feedback=0.5))  # 0.46
+```
+
+Full walkthrough: `python examples/bayes_systemics.py`.
 
 ## Design principle
 
